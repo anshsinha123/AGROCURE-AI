@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: agrocure-ai-api
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.app_server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: agrocure_ai
+      - key: FRONTEND_URL
+        sync: false
+      - key: AGROCURE_AUTH_SECRET
+        sync: false
+      - key: AGROCURE_ADMIN_AUTH_SECRET
+        sync: false
