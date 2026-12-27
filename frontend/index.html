@@ -28,6 +28,22 @@
 
   <!-- Multilingual Dictionary -->
   <script src="/frontend/translations.js"></script>
+  <script>
+    window.agrocureApiUrl = window.agrocureApiUrl || ((path) => path);
+    window.agrocureApiFetch = window.agrocureApiFetch || ((path, options) => fetch(window.agrocureApiUrl(path), options));
+    window.agrocureApiJson = window.agrocureApiJson || (async (response) => {
+      const body = await response.text();
+      if (!body.trim()) {
+        throw new Error(`API returned an empty response (HTTP ${response.status}). Verify VITE_API_URL points to the FastAPI backend.`);
+      }
+      try {
+        return JSON.parse(body);
+      } catch {
+        throw new Error(`API returned a non-JSON response (HTTP ${response.status}). Verify VITE_API_URL points to the FastAPI backend.`);
+      }
+    });
+    window.agrocureAssetUrl = window.agrocureAssetUrl || ((path) => path);
+  </script>
 
   <style>
     body {
@@ -131,20 +147,20 @@
     const TEAM_MEMBERS = [
       {
         id: 1,
-        name: "Abhishek Sharma",
+        name: "ADITYA G RATHOD",
         role: "Lead Full-Stack Architect & Team Lead",
         dept: "Final Year B.Tech CSE",
         badge: "Architecture & Frontend",
         badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
         bio: "Engineered the end-to-end full-stack web architecture, reactive state pipeline, REST APIs, and multi-language foliar pathology interface.",
         image: "/static/team/dev1.png",
-        initials: "AS",
+        initials: "AR",
         avatarBg: "from-emerald-600 to-teal-500",
         skills: ["React.js", "Node.js", "Express.js", "MongoDB", "Tailwind CSS", "REST APIs", "Git/GitHub"],
         github: "https://github.com/abhishek-agrocure",
         linkedin: "https://linkedin.com/in/abhishek-agrocure",
         portfolio: "https://abhishek-portfolio.dev",
-        email: "abhishek@agrocure.ai"
+        email: "mails2adityagr@gmail.com"
       },
       {
         id: 2,
@@ -161,23 +177,40 @@
         github: "https://github.com/abhishek-patel-agrocure",
         linkedin: "https://linkedin.com/in/abhishek-singh-patel",
         portfolio: "https://abhishekpatel-ai.dev",
-        email: "abhishek.patel@agrocure.ai"
+        email: "abhishekpatel@hmail.com"
       },
       {
         id: 3,
-        name: "Rohan Verma",
+        name: "Govind chauhan",
         role: "Backend & Cloud Systems Engineer",
-        dept: "Final Year B.Tech CSE",
+        dept: "Final Year B.Tech ISE",
         badge: "FastAPI & Database",
         badgeColor: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
         bio: "Designed high-concurrency Node.js/FastAPI endpoints, JWT session security, Multer multipart streaming, and MongoDB aggregation pipelines.",
         image: "/static/team/dev3.png",
-        initials: "RV",
+        initials: "GC",
         avatarBg: "from-blue-600 to-cyan-500",
         skills: ["Node.js", "FastAPI", "MongoDB", "Mongoose", "JWT Auth", "Multer", "Docker"],
-        github: "https://github.com/rohan-agrocure",
-        linkedin: "https://linkedin.com/in/rohan-agrocure",
-        portfolio: "https://rohan-backend.dev",
+        github: "https://github.com/govind-chauhan-agrocure",
+        linkedin: "https://linkedin.com/in/govind-chauhan",
+        portfolio: "https://govind-backend.dev",
+        email: "govind@agrocure.ai"
+      },
+      {
+        id: 4,
+        name: "Rohan Verma",
+        role: "Computer Vision & Quality Assurance Engineer",
+        dept: "Final Year B.Tech CSE",
+        badge: "OpenCV & Foliar Telemetry",
+        badgeColor: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+        bio: "Engineered automated test suites, conducted foliar pathology benchmark testing across 5,000+ plant leaf datasets, and verified ExG lesion calculation precision.",
+        image: "/static/team/dev4.png",
+        initials: "RV",
+        avatarBg: "from-amber-600 to-orange-500",
+        skills: ["Python", "OpenCV", "PyTest", "Postman", "Data Augmentation", "Docker", "CI/CD"],
+        github: "https://github.com/rohan-verma-agrocure",
+        linkedin: "https://linkedin.com/in/rohan-verma-agrocure",
+        portfolio: "https://rohan-qa.dev",
         email: "rohan@agrocure.ai"
       },
     ];
@@ -435,7 +468,7 @@
         setChatLoading(true);
 
         try {
-          const res = await fetch('/api/chat', {
+          const res = await window.agrocureApiFetch('/api/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -444,7 +477,7 @@
               lang: lang
             })
           });
-          const data = await res.json();
+          const data = await window.agrocureApiJson(res);
           const botMsg = {
             id: Date.now() + 1,
             sender: 'bot',
@@ -544,8 +577,8 @@
 
       const fetchModels = async () => {
         try {
-          const res = await fetch('/api/models');
-          const data = await res.json();
+          const res = await window.agrocureApiFetch('/api/models');
+          const data = await window.agrocureApiJson(res);
           if (data && data.models) setAvailableModels(data.models);
         } catch (e) {
           console.warn(e);
@@ -558,7 +591,7 @@
 
       const fetchHistory = async () => {
         try {
-          const res = await fetch('/api/scans');
+          const res = await window.agrocureApiFetch('/api/scans');
           const data = await res.json();
           setHistory(Array.isArray(data) ? data : []);
         } catch (e) {
@@ -568,7 +601,7 @@
 
       const fetchDiseases = async (curLang) => {
         try {
-          const res = await fetch(`/api/diseases?lang=${curLang}`);
+          const res = await window.agrocureApiFetch(`/api/diseases?lang=${curLang}`);
           const data = await res.json();
           setDiseases(data.diseases || []);
         } catch (e) {
@@ -578,7 +611,7 @@
 
       const fetchAnalytics = async () => {
         try {
-          const res = await fetch('/api/analytics');
+          const res = await window.agrocureApiFetch('/api/analytics');
           const data = await res.json();
           setAnalytics(data);
         } catch (e) {
@@ -588,7 +621,7 @@
 
       const fetchFeedback = async () => {
         try {
-          const res = await fetch('/api/feedback');
+          const res = await window.agrocureApiFetch('/api/feedback');
           const data = await res.json();
           setFeedbackList(data.feedback || []);
           setAvgRating(data.average_rating || 5.0);
@@ -599,7 +632,7 @@
 
       const fetchTeam = async () => {
         try {
-          const res = await fetch('/api/team');
+          const res = await window.agrocureApiFetch('/api/team');
           const data = await res.json();
           if (!res.ok) throw new Error(data.detail || 'Failed to load team profiles.');
           if (Array.isArray(data.team) && data.team.length) setTeamMembers(data.team);
@@ -633,7 +666,7 @@
           if (teamDraft.avatarFile) {
             const formData = new FormData();
             formData.append('file', teamDraft.avatarFile);
-            const avatarRes = await fetch('/api/team/avatar', {
+            const avatarRes = await window.agrocureApiFetch('/api/team/avatar', {
               method: 'POST',
               headers: { Authorization: `Bearer ${token}` },
               body: formData
@@ -653,7 +686,7 @@
           const updatedTeam = teamMembers.map((member) =>
             String(member.id) === String(updatedMember.id) ? updatedMember : member
           );
-          const res = await fetch('/api/team', {
+          const res = await window.agrocureApiFetch('/api/team', {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -938,7 +971,7 @@
         setSelectedImage(sampleUrl);
 
         const uid = (user && user.id) ? encodeURIComponent(user.id) : 'grower_default';
-        const apiPromise = fetch(`/api/scan-sample/${sampleId}?selected_model=${selectedModel}&lang=${lang}&user_id=${uid}`, { method: 'POST' })
+        const apiPromise = window.agrocureApiFetch(`/api/scan-sample/${sampleId}?selected_model=${selectedModel}&lang=${lang}&user_id=${uid}`, { method: 'POST' })
           .then(async (res) => {
             const data = await res.json();
             if (!res.ok) throw new Error(data.detail || 'The sample scan failed.');
@@ -965,7 +998,7 @@
             formData.append('user_id', user.id);
           }
 
-          const apiPromise = fetch('/api/scan', {
+          const apiPromise = window.agrocureApiFetch('/api/scan', {
             method: 'POST',
             body: formData
           }).then(async (res) => {
@@ -1019,12 +1052,12 @@
       const handleLoginSubmit = async (e) => {
         e.preventDefault();
         try {
-          const res = await fetch('/api/auth/login', {
+          const res = await window.agrocureApiFetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(loginForm)
           });
-          const data = await res.json();
+          const data = await window.agrocureApiJson(res);
           if (res.ok) {
             setUser(data.user);
             localStorage.setItem('agrocure_user', JSON.stringify(data.user));
@@ -1043,12 +1076,12 @@
       const handleRegisterSubmit = async (e) => {
         e.preventDefault();
         try {
-          const res = await fetch('/api/auth/register', {
+          const res = await window.agrocureApiFetch('/api/auth/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(registerForm)
           });
-          const data = await res.json();
+          const data = await window.agrocureApiJson(res);
           if (res.ok) {
             setUser(data.user);
             localStorage.setItem('agrocure_user', JSON.stringify(data.user));
@@ -1078,7 +1111,7 @@
           try {
             const formData = new FormData();
             formData.append('avatar', file);
-            const res = await fetch('/api/auth/avatar', {
+            const res = await window.agrocureApiFetch('/api/auth/avatar', {
               method: 'POST',
               headers: { Authorization: `Bearer ${localStorage.getItem('agrocure_token') || ''}` },
               body: formData
@@ -1102,7 +1135,7 @@
         setUser(updated);
         localStorage.setItem('agrocure_user', JSON.stringify(updated));
         try {
-          await fetch('/api/auth/profile', {
+          await window.agrocureApiFetch('/api/auth/profile', {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -1119,7 +1152,7 @@
       const handleProfileUpdate = async (e) => {
         e && e.preventDefault();
         try {
-          const res = await fetch('/api/auth/profile', {
+          const res = await window.agrocureApiFetch('/api/auth/profile', {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -1158,7 +1191,7 @@
       const handleFeedbackSubmit = async (e) => {
         e.preventDefault();
         try {
-          const res = await fetch('/api/feedback', {
+          const res = await window.agrocureApiFetch('/api/feedback', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1184,7 +1217,7 @@
       const handleContactSubmit = async (e) => {
         e.preventDefault();
         try {
-          const res = await fetch('/api/contact', {
+          const res = await window.agrocureApiFetch('/api/contact', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(contactForm)
@@ -1219,7 +1252,7 @@
       // Clear history
       const clearHistory = async () => {
         if (!confirm("Are you sure you want to clear all scan history logs?")) return;
-        await fetch('/api/scans', { method: 'DELETE' });
+        await window.agrocureApiFetch('/api/scans', { method: 'DELETE' });
         setHistory([]);
         fetchAnalytics();
       };
@@ -1319,7 +1352,7 @@
                   className="flex items-center space-x-2 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 transition text-xs font-bold shadow-xs"
                 >
                   {user && user.avatar ? (
-                    <img src={user.avatar} alt="Profile" className="w-5 h-5 rounded-full object-cover border border-emerald-500" />
+                    <img src={window.agrocureAssetUrl(user.avatar)} alt="Profile" className="w-5 h-5 rounded-full object-cover border border-emerald-500" />
                   ) : (
                     <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold">
                       {user && user.name ? user.name.charAt(0) : <i className="fa-solid fa-user"></i>}
@@ -1331,8 +1364,6 @@
                 {/* Enterprise Admin Portal Link */}
                 <a
                   href="/admin"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   title="Launch AgroCure AI Enterprise Administration Portal"
                   className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#14532D] hover:bg-[#0f3d20] border border-[#22C55E]/40 text-white transition text-xs font-bold shadow-xs hover:shadow-md"
                 >
@@ -1383,8 +1414,6 @@
                 ))}
                 <a
                   href="/admin"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="w-full text-left px-3 py-2 rounded-lg text-xs font-bold flex items-center space-x-2 bg-[#14532D] text-white hover:bg-[#0f3d20] border border-[#22C55E]/30"
                 >
                   <i className="fa-solid fa-shield-halved text-[#22C55E] w-5"></i>
@@ -3076,7 +3105,7 @@
                         {/* Avatar Image or Initials */}
                         <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl overflow-hidden bg-gradient-to-tr from-emerald-600 to-green-400 text-white flex items-center justify-center text-4xl font-black shadow-lg border-2 border-white dark:border-slate-800 relative">
                           {user && user.avatar ? (
-                            <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                            <img src={window.agrocureAssetUrl(user.avatar)} alt={user.name} className="w-full h-full object-cover" />
                           ) : (
                             <span>{user && user.name ? user.name.charAt(0) : 'A'}</span>
                           )}
@@ -3854,7 +3883,7 @@
                           <div className="relative w-28 h-28 mx-auto">
                             <div className="w-full h-full rounded-2xl overflow-hidden ring-4 ring-emerald-500/30 group-hover:ring-emerald-500 shadow-lg group-hover:scale-105 transition-all duration-300 bg-slate-900 relative">
                               <img
-                                src={dev.image}
+                                src={window.agrocureAssetUrl(dev.image)}
                                 alt={dev.name}
                                 className="w-full h-full object-cover"
                                 onError={(e) => {

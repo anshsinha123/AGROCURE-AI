@@ -43,35 +43,57 @@ function apiBasePlugin(apiBaseUrl) {
     transformIndexHtml(html) {
       const bootstrap = `<script>
         (() => {
-          const apiBase = ${JSON.stringify(apiBaseUrl)};
+          const API_BASE_URL = ${JSON.stringify(apiBaseUrl)};
           window.agrocureApiUrl = (path) => {
             const isBackendPath = typeof path === "string" &&
               (path.startsWith("/api/") || path === "/handbook.pdf");
-            return isBackendPath && apiBase ? new URL(path, apiBase).toString() : path;
+            return isBackendPath
+              ? new URL(path, API_BASE_URL).toString()
+              : path;
           };
           window.agrocureApiFetch = (path, options) =>
             window.fetch(window.agrocureApiUrl(path), options);
+          window.agrocureApiJson = async (response) => {
+            const body = await response.text();
+            if (!body.trim()) {
+              throw new Error(
+                \`API returned an empty response (HTTP \${response.status}). Verify VITE_API_URL points to the FastAPI backend.\`,
+              );
+            }
+            try {
+              return JSON.parse(body);
+            } catch {
+              throw new Error(
+                \`API returned a non-JSON response (HTTP \${response.status}). Verify VITE_API_URL points to the FastAPI backend.\`,
+              );
+            }
+          };
           window.agrocureAssetUrl = (path) => {
             if (
               typeof path !== "string" ||
-              !apiBase ||
               !/^\\/static\\/(?:avatars|team|uploads)\\//.test(path)
             ) {
               return path;
             }
-            return new URL(path, apiBase).toString();
+            return new URL(path, API_BASE_URL).toString();
           };
         })();
       </script>`;
 
-      return html.replace("</head>", `${bootstrap}\n</head>`);
+      const charsetTag = '<meta charset="UTF-8">';
+      if (!html.includes(charsetTag)) {
+        throw new Error("AgroCure HTML pages must declare UTF-8 before API bootstrap injection.");
+      }
+      return html.replace(charsetTag, `${charsetTag}\n${bootstrap}`);
     },
   };
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, frontendDir, "VITE_");
-  const defaultApiUrl = mode === "development" ? "http://127.0.0.1:5000" : "";
+  const defaultApiUrl = mode === "development"
+    ? "http://127.0.0.1:5000"
+    : "https://agrocure-ai-api.onrender.com";
   const apiBaseUrl = getApiBaseUrl(env.VITE_API_URL || defaultApiUrl, mode);
 
   return {

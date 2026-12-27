@@ -6,7 +6,7 @@
   <title>AGROCURE AI – Advanced Enterprise Administration Gateway</title>
 
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/static/vendor/tailwindcss.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -37,13 +37,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 
-  <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chart.js -->
+  <script src="/static/vendor/chart.umd.min.js"></script>
 
-  <!-- React 18 & Babel CDN -->
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- React 18 & Babel -->
+  <script src="/static/vendor/react.production.min.js"></script>
+  <script src="/static/vendor/react-dom.production.min.js"></script>
+  <script src="/static/vendor/babel.min.js"></script>
 
   <style>
     body {
@@ -73,6 +73,21 @@
 
   <script type="text/babel">
     const { useState, useEffect, useRef, useMemo } = React;
+
+    const downloadResponse = async (response, filename) => {
+      if (!response.ok) {
+        throw new Error(`Download failed (${response.status}).`);
+      }
+
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+    };
 
     // Toast helper
     const Toast = ({ message, type, onClose }) => {
@@ -155,7 +170,7 @@
           'Authorization': `Bearer ${token}`,
           ...(options.headers || {})
         };
-        const res = await fetch(url, { ...options, headers });
+        const res = await window.agrocureApiFetch(url, { ...options, headers });
         if (res.status === 401) {
           handleLogout('Session expired. Please log in again.');
           throw new Error('Unauthorized');
@@ -220,7 +235,7 @@
 
       const handleLogout = (msg = 'Logged out safely.') => {
         if (token) {
-          fetch('/api/admin/auth/logout', {
+          window.agrocureApiFetch('/api/admin/auth/logout', {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${token}` }
           }).catch(() => {});
@@ -360,7 +375,13 @@
                 />
               )}
               {activeTab === 'reports' && (
-                <ReportsView stats={stats} predictions={predictions} users={users} />
+                <ReportsView
+                  stats={stats}
+                  predictions={predictions}
+                  users={users}
+                  authFetch={authFetch}
+                  showToast={showToast}
+                />
               )}
               {activeTab === 'settings' && (
                 <SettingsView
@@ -433,19 +454,19 @@
         setSubmitting(true);
         setErrorMsg('');
         try {
-          const res = await fetch('/api/admin/auth/login', {
+          const res = await window.agrocureApiFetch('/api/admin/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password })
           });
-          const data = await res.json();
+          const data = await window.agrocureApiJson(res);
           if (res.ok && data.token) {
             onLoginSuccess(data.token, data.admin);
           } else {
             setErrorMsg(data.detail || 'Authentication failed. Please verify credentials.');
           }
         } catch (err) {
-          setErrorMsg('Server connection failed. Ensure backend server is active.');
+          setErrorMsg(err.message || 'Server connection failed. Ensure backend server is active.');
         } finally {
           setSubmitting(false);
         }
@@ -944,7 +965,9 @@
       };
 
       const downloadCSV = () => {
-        window.open('/api/admin/users/export-csv', '_blank');
+        authFetch('/api/admin/users/export-csv')
+          .then((response) => downloadResponse(response, 'agrocure_users.csv'))
+          .catch((error) => showToast(error.message || 'User export failed.', 'error'));
       };
 
       return (
@@ -1168,7 +1191,7 @@
                     <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                       <td className="p-4">
                         <img
-                          src={s.image_url || '/static/samples/sample_tomato_early_blight.jpg'}
+                          src={window.agrocureAssetUrl(s.image_url || '/static/samples/sample_tomato_early_blight.jpg')}
                           className="w-12 h-12 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs"
                           alt="Leaf"
                           onError={(e) => { e.target.src = '/static/samples/sample_tomato_early_blight.jpg'; }}
@@ -1504,9 +1527,7 @@
         if (multilingual[selectedLang]) {
           setEditorContent(JSON.stringify(multilingual[selectedLang], null, 2));
         } else {
-          setEditorContent('{
-  "app_title": "AgroCure AI"
-}');
+          setEditorContent(JSON.stringify({ app_title: 'AgroCure AI' }, null, 2));
         }
       }, [selectedLang, multilingual]);
 
@@ -1873,9 +1894,13 @@
     // ==========================================
     // 14. REPORTS & EXPORT
     // ==========================================
-    function ReportsView({ stats, predictions, users }) {
-      const downloadUsersCSV = () => window.open('/api/admin/users/export-csv', '_blank');
-      const downloadHandbook = () => window.open('/handbook.pdf', '_blank');
+    function ReportsView({ stats, predictions, users, authFetch, showToast }) {
+      const downloadUsersCSV = () => {
+        authFetch('/api/admin/users/export-csv')
+          .then((response) => downloadResponse(response, 'agrocure_users.csv'))
+          .catch((error) => showToast(error.message || 'User export failed.', 'error'));
+      };
+      const downloadHandbook = () => window.open(window.agrocureApiUrl('/handbook.pdf'), '_blank', 'noopener');
 
       return (
         <div className="space-y-6">
@@ -2167,7 +2192,7 @@
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <img
-                src={scan.image_url || '/static/samples/sample_tomato_early_blight.jpg'}
+                src={window.agrocureAssetUrl(scan.image_url || '/static/samples/sample_tomato_early_blight.jpg')}
                 className="w-full h-48 object-cover rounded-2xl border border-slate-200 dark:border-slate-800"
                 alt="Leaf scan"
                 onError={(e) => { e.target.src = '/static/samples/sample_tomato_early_blight.jpg'; }}
